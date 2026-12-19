@@ -1,0 +1,64 @@
+receivers:
+  # 1. OTLP Receiver for Spring Boot Application (Traces, Logs, Metrics)
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+  # 2. Host Metrics Receiver for CPU, Memory, Disk & Filesystem
+  hostmetrics:
+    collection_interval: 10s
+    scrapers:
+      cpu:
+      memory:
+      disk:
+      filesystem:
+      load:
+      network:
+
+processors:
+  batch:
+    timeout: 1s
+    send_batch_size: 1024
+  resourcedetection:
+    detectors: [system, env]
+    timeout: 2s
+
+exporters:
+  # Traces -> Grafana Tempo (Native OTLP receiver gRPC)
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+
+  # Logs -> Grafana Loki
+  loki:
+    endpoint: http://loki:3100/loki/api/v1/push
+
+  # Metrics -> Prometheus
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    namespace: host_and_app
+
+  # Debug console exporter
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp/tempo, debug]
+
+    logs:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [loki, debug]
+
+    metrics:
+      receivers: [otlp, hostmetrics]
+      processors: [resourcedetection, batch]
+      exporters: [prometheus, debug]

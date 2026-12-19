@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: order-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+# OpenTelemetry Spring Boot Starter Configuration
+otel:
+  service:
+    name: ${spring.application.name}
+  exporter:
+    otlp:
+      # OpenTelemetry Collector endpoint (gRPC on 4317 or HTTP on 4318)
+      endpoint: http://localhost:4318
+      protocol: http/protobuf
+  traces:
+    exporter: otlp
+  logs:
+    exporter: otlp
+  metrics:
+    exporter: otlp
